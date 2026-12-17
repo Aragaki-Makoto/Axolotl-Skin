@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Axolotl Skin")]
 [assembly: AssemblyDescription("Independent neural background and pixel pet for ChatGPT Desktop")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
 
 internal sealed class Setup
 {

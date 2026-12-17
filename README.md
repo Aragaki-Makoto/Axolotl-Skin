@@ -4,7 +4,7 @@
 
 **Windows 10 / 11 x64** · **MIT** · 独立社区项目，与 OpenAI 无隶属关系
 
-[一键安装](#一键安装) · [自定义爬宠](#自定义爬宠) · [用量统计](#用量统计) · [恢复与卸载](#恢复与卸载) · [查看新聊天页实机截图](docs/screenshots/home.png)
+[下载 Windows 安装程序](https://github.com/Aragaki-Makoto/Axolotl-Skin/releases/latest/download/AxolotlSkin-Setup.exe) · [一键安装](#一键安装) · [自定义爬宠](#自定义爬宠) · [用量统计](#用量统计) · [恢复与卸载](#恢复与卸载) · [查看新聊天页实机截图](docs/screenshots/home.png)
 
 ![Windows 桌面客户端实机截图，暖橙色蝾螈沿原生输入框上沿爬行](docs/screenshots/composer.png)
 
@@ -15,7 +15,7 @@
 > [!IMPORTANT]
 > 安装包未签名。美化启动器会打开本机调试端口 `127.0.0.1:9222`，本机其他程序也可能通过它控制客户端。请只在可信设备上使用。完全退出客户端即可关闭端口。
 
-1. **下载并双击安装。** 在 GitHub 仓库的 **Releases → Assets** 中选择 `AxolotlSkin-Setup.exe`。如果拿到的是 `Windows-x64.zip`，先解压，再双击里面的同名程序。
+1. **下载并双击安装。** 在 [GitHub Releases](https://github.com/Aragaki-Makoto/Axolotl-Skin/releases/latest) 的 **Assets** 中选择 `AxolotlSkin-Setup.exe`。如果拿到的是 `Windows-x64.zip`，先解压，再双击里面的同名程序。
 2. **完全退出已打开的 ChatGPT。** 保存工作，在系统托盘右键单击 ChatGPT 图标并退出。只关窗口可能仍会留在后台。
 3. **从桌面或开始菜单打开 Axolotl Skin。** 这是单独的快捷方式，以后想用美化版就从这里启动。打开聊天，看到输入框上沿的橙色蝾螈即安装成功。
 
