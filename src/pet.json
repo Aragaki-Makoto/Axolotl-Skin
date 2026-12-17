@@ -1,0 +1,83 @@
+{
+  "name": "小蝾螈",
+  "height": 36,
+  "speed": 64,
+  "restMs": 850,
+  "walkMs": 3800,
+  "blinkMs": 3900,
+  "frameMs": 180,
+  "facing": "right",
+  "palette": {
+    "s": "#110e13",
+    "t": "#a34e43",
+    "b": "#e27c5b",
+    "f": "#c55b48",
+    "l": "#e98a65",
+    "g": "#c35961",
+    "p": "#e87c81",
+    "h": "#d1666e",
+    "u": "#f29770",
+    "a": "#fab383",
+    "c": "#ee936f",
+    "e": "#2a252c",
+    "r": "#e87e77"
+  },
+  "frames": {
+    "idle": [
+      "...................",
+      "...................",
+      "......pp...........",
+      ".......hhhuuuuuu...",
+      ".......ggaaaaaaaa..",
+      ".......hhaaaaaeaa..",
+      ".........aaaaaeaa..",
+      "...bbbbbbaaaaaarr..",
+      ".ttbbbbbbbcccccc...",
+      ".ttbbfffffffff.....",
+      ".....ffllffffll....",
+      ".sssssssssssssssss."
+    ],
+    "blink": [
+      "...................",
+      "...................",
+      "......pp...........",
+      ".......hhhuuuuuu...",
+      ".......ggaaaaaaaa..",
+      ".......hhaaaaaeea..",
+      ".........aaaaaaaa..",
+      "...bbbbbbaaaaaarr..",
+      ".ttbbbbbbbcccccc...",
+      ".ttbbfffffffff.....",
+      ".....ffllffffll....",
+      ".sssssssssssssssss."
+    ],
+    "alert": [
+      "...................",
+      "......pp...........",
+      ".......hhhuuuuuu...",
+      ".......ggaaaaaaaa..",
+      ".......hhaaaaaeaa..",
+      ".........aaaaaeaa..",
+      ".........aaaaaarr..",
+      "...bbbbbbbcccccc...",
+      ".ttbbbbbbbbbb......",
+      ".ttbbfffffffff.....",
+      ".....ffllffffll....",
+      ".sssssssssssssssss."
+    ],
+    "tail": [
+      "...................",
+      "......pp...........",
+      ".......hhhuuuuuu...",
+      ".......ggaaaaaaaa..",
+      ".......hhaaaaaeaa..",
+      "tttt.....aaaaaeaa..",
+      "tttt.....aaaaaarr..",
+      "...bbbbbbbcccccc...",
+      "...bbbbbbbbbb......",
+      "...bbfffffffff.....",
+      ".....ffllffffll....",
+      ".sssssssssssssssss."
+    ]
+  }
+}

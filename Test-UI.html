@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>Axolotl Skin layout tests</title>
+<pre id="result">Testing…</pre>
+<main style="position:relative">
+<div class="Greeting-fixture"><div id="welcome">Native</div></div>
+<div data-codex-composer-root data-composer-placement="home" style="position:absolute;bottom:0;left:8px;right:8px">
+<div style="position:relative"><div data-composer-layout data-composer-density style="height:84px"></div></div>
+<div data-clear-selector-available><button id="folder">Sample</button><button data-clear-selector-button></button></div>
+</div></main>
+<script src="src/activity.js"></script>
+<script>
+const usageRows=[], main=document.querySelector('main'), key=Symbol.for('local.codex-neural-background');
+const sample={day:new Date().toLocaleDateString('sv-SE'),hour:11,session:1,input:92,output:8,tokens:100,messages:1};
+let count=0;
+function check(value,message){ if(!value)throw Error(message); count++ }
+async function load(){
+  const script=document.createElement('script');
+  script.src='src/overlay.js';
+  await new Promise((ok,fail)=>{script.onload=ok;script.onerror=fail;document.head.append(script)});
+  script.remove();
+}
+(async()=>{
+  main.style.cssText+=';width:700px;height:720px';
+  await load();
+  check(!main.querySelector('[data-axolotl-usage]')&&window[key].inspect().attached,'empty history');
+  for(let n=0;n<12;n++)usageRows.push({...sample,model:'test-model-long-name-'+n});
+  for(const lang of ['en-US','zh-CN'])for(const scheme of ['light','dark'])for(const [width,height] of [[290,300],[330,470],[700,720],[1480,1000]]){
+    document.documentElement.lang=lang;
+    main.style.colorScheme=scheme;
+    main.style.width=width+'px';main.style.height=height+'px';
+    folder.textContent='long-project-'.repeat(10);
+    await load();
+    const host=main.querySelector('[data-axolotl-usage]'), root=host.shadowRoot;
+    check(main.querySelectorAll('[data-codex-neural-pet]').length===1 && main.querySelectorAll('canvas').length===1,'duplicate');
+    check(host.classList.contains('light')===(scheme==='light'),'theme');
+    check(root.querySelector('button').textContent===(lang==='en-US'?'Overview':'概览'),'locale');
+    check(root.querySelector('header').textContent.includes('long-project'),'project');
+    folder.textContent=''; await Promise.resolve();
+    check(root.querySelector('header').textContent==="What's up next?",'empty project');
+    for(const i of [1,2,4,0,3]){
+      root.querySelectorAll('nav button')[i].click();
+      const hidden=host.style.visibility==='hidden';
+      check(hidden===(width<300),'visibility');
+      check((welcome.style.visibility==='hidden')!==hidden,'native fallback');
+      if(!hidden){
+        check(host.getBoundingClientRect().bottom+60<main.querySelector('[data-composer-layout]').getBoundingClientRect().top,'overlap');
+        check(host.scrollWidth<=host.clientWidth+1,'overflow');
+      }
+    }
+  }
+  window[key].dispose();
+  check(!main.querySelector('canvas,[data-codex-neural-pet],[data-axolotl-usage]')&&!welcome.style.visibility,'restore');
+  result.textContent='PASS '+count;
+})().catch(err=>result.textContent='FAIL '+err.message+' '+err.stack);
+</script>

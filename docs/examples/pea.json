@@ -1,0 +1,14 @@
+{
+  "name": "青豆",
+  "height": 24,
+  "speed": 42,
+  "frameMs": 240,
+  "palette": {"g": "#98d2a4", "e": "#243741"},
+  "frames": {
+    "idle": [".....gg.", ".gggggeg", "gggggggg", ".g..g.g."],
+    "walk": [
+      [".....gg.", ".gggggeg", "gggggggg", ".g..g.g."],
+      [".....gg.", "..ggggeg", "gggggggg", "..g..g.g"]
+    ]
+  }
+}
