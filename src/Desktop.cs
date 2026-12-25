@@ -5,6 +5,7 @@ using System.IO;
 using System.Net;
 using System.Net.WebSockets;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,6 +13,29 @@ using System.Web.Script.Serialization;
 
 internal static class Desktop
 {
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    static void FocusChatGptWindow()
+    {
+        try
+        {
+            foreach (var proc in Process.GetProcessesByName("ChatGPT"))
+            {
+                using (proc)
+                {
+                    var handle = proc.MainWindowHandle;
+                    if (handle == IntPtr.Zero) continue;
+                    if (IsIconic(handle)) ShowWindowAsync(handle, 9);
+                    SetForegroundWindow(handle);
+                    return;
+                }
+            }
+        }
+        catch (Exception) { }
+    }
+
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 33554432 };
     const string Restore = "(() => { window[Symbol.for('local.codex-neural-background')]?.dispose(); return 'removed'; })()";
     const string Ready = "document.body && document.readyState !== 'loading' ? 'ready' : 'waiting'";
@@ -213,7 +237,7 @@ internal static class Desktop
                     string result = await Evaluate(socket, 2, script, timeout.Token);
                     if (result != (restore ? "removed" : "installed")) throw new Exception("主题未成功加载。");
                     completed.Add(endpoint);
-                    if (!restore) await Evaluate(socket, 3, "window.focus(); 'focused'", timeout.Token);
+                    if (!restore) { await Evaluate(socket, 3, "window.focus(); 'focused'", timeout.Token); FocusChatGptWindow(); }
                     if(watch) {
                         listeners.Add(Listen(socket,stamp));
                         owned=true;

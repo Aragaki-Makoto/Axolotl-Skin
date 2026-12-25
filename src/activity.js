@@ -41,7 +41,7 @@ function activityController(lightTheme) {
         :host(.models) :is(.metrics,.grid,footer){display:none}
         :host(:not(.models)) .breakdown{display:none}
         .breakdown{margin-top:13px;font-size:10.5px}
-        .plot{position:relative;margin:0 5px 28px 34px;height:128px;display:flex;align-items:stretch;gap:2px;color:inherit}
+        .plot{position:relative;margin:0 5px 28px 34px;height:var(--plot-h,128px);display:flex;align-items:stretch;gap:2px;color:inherit}
         .tick{position:absolute;left:-36px;width:31px;text-align:right;translate:0 50%;opacity:.8}
         .bar{position:relative;flex:1;display:flex;flex-direction:column-reverse;justify-content:flex-start;align-items:center}
         .bar:hover{background:#849aba18}
@@ -49,13 +49,13 @@ function activityController(lightTheme) {
         .bar span{position:absolute;top:calc(100% + 5px);white-space:nowrap;opacity:.85}
         .bar:first-of-type span{left:0}
         .bar:last-child span{right:0}
-        .legend{max-height:144px;overflow:auto;scrollbar-width:thin}
+        .legend{max-height:var(--legend-h,144px);overflow:auto;scrollbar-width:thin}
         .entry{display:grid;grid-template-columns:7px minmax(0,1fr) auto 42px;align-items:center;gap:7px;padding:4px 0}
         .entry b{font-size:11px;font-weight:500}
         .entry b:last-child{text-align:right}
         .entry i{width:7px;height:7px}
-        :host(.small) .plot{height:74px}
-        :host(.small) .legend{max-height:66px}
+        :host(.small) .plot{height:var(--plot-h,74px)}
+        :host(.small) .legend{max-height:var(--legend-h,66px)}
       </style>
       <header><span></span></header>
       <article><nav><div><button>概览</button><button>模型</button></div>
@@ -67,7 +67,7 @@ function activityController(lightTheme) {
     const $ = sel => root.querySelector(sel);
     const colors = ['', '#364960','#415e80','#5076a2','#6896c8'];
     let nativeIcon;
-    let range = 30, models = false, greeting, previous, columns, bands;
+    let range = 30, models = false, greeting, previous, columns, bands, dockedGrid, prevGridRows;
     const fmt = n => new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n);
     const dayKey = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
     const palette = ['#81c5ba','#efa661','#c4a4dc','#e886b1','#61becf','#e3867e','#92a9df','#c4bf81'];
@@ -205,10 +205,25 @@ function activityController(lightTheme) {
       }
       position();
     }
-    function reset() { if(greeting) greeting.style.visibility=previous; }
+    function reset() {
+      if(greeting) greeting.style.visibility=previous;
+      if(dockedGrid) { dockedGrid.style.gridTemplateRows=prevGridRows; dockedGrid=null; prevGridRows=''; }
+    }
     function position() {
       const next = surface.querySelector('[class*="Greeting-"] > div');
-      if(next!==greeting){ reset(); greeting=next; previous=next?.style.visibility; }
+      if(next!==greeting){ if(greeting) greeting.style.visibility=previous; greeting=next; previous=next?.style.visibility; }
+      const grid = composer.closest('[class*="home-composer-centered"]');
+      if(grid!==dockedGrid) {
+        if(dockedGrid) dockedGrid.style.gridTemplateRows=prevGridRows;
+        dockedGrid=grid;
+        prevGridRows=grid ? grid.style.gridTemplateRows : '';
+      }
+      if(dockedGrid && usageRows.length && greeting && composer.getBoundingClientRect().width>=300) {
+        if(dockedGrid.style.gridTemplateRows!=='minmax(0, 1fr) auto 0px 16px')
+          dockedGrid.style.gridTemplateRows='minmax(0, 1fr) auto 0px 16px';
+      } else if(dockedGrid) {
+        dockedGrid.style.gridTemplateRows=prevGridRows;
+      }
       host.classList.toggle('light',lightTheme(surface));
       const source = greeting?.querySelector('svg[viewBox="149 149 418 418"]');
       if(nativeIcon!==source) {
@@ -231,17 +246,30 @@ function activityController(lightTheme) {
       const heading = $('header span');
       if(heading.textContent!==title) heading.textContent=heading.title=title;
       const rect = surface.getBoundingClientRect();
-      const space = composer.getBoundingClientRect().top-rect.top-72;
       const box = composer.getBoundingClientRect();
+      const space = box.top-rect.top-72;
+      const aboveMin = models?426:340;
+      const w = Math.round(Math.min(412,box.width,Math.max(330,box.width*.62)));
       host.style.left=Math.round(box.left-rect.left)+'px';
-      host.style.width=Math.round(Math.min(412,box.width,Math.max(330,box.width*.62)))+'px';
-      host.classList.toggle('small',space<(models?426:340));
+      host.style.width=w+'px';
+      host.classList.remove('below');
+      host.classList.toggle('small',space<aboveMin);
+      if(models && space<426) {
+        const room = Math.max(0,space-158);
+        const plotH = Math.round(Math.max(56,Math.min(128,room*0.5)));
+        const legendH = Math.round(Math.max(48,Math.min(144,room-plotH)));
+        host.style.setProperty('--plot-h',plotH+'px');
+        host.style.setProperty('--legend-h',legendH+'px');
+      } else {
+        host.style.removeProperty('--plot-h');
+        host.style.removeProperty('--legend-h');
+      }
       host.style.setProperty('--size',Math.max(4,(($('.grid').clientWidth+2)/columns)-2)+'px');
       const available=space-host.offsetHeight;
-      const show = available>=8 && box.width>=300 && !!greeting;
+      const show = available>=0 && box.width>=300 && !!greeting;
       host.style.visibility=show?'visible':'hidden';
       if(show) greeting.style.visibility='hidden';
-      else reset();
+      else if(greeting) greeting.style.visibility=previous;
       host.style.top=Math.round(Math.min(44,Math.max(8,space*.055),Math.max(0,available/2)))+'px';
     }
     render();

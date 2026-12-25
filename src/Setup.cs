@@ -169,6 +169,6 @@ internal sealed class Setup
         Desktop.Check("check");
         Desktop.StopListener();
         setup.Install();
-        MessageBox.Show("安装完成。请保存工作并完全退出已打开的 ChatGPT，然后双击桌面的 Axolotl Skin。\n\n启动时会开启本机调试端口 9222，供主题连接。再次运行安装包可更新或卸载。", Name);
+        MessageBox.Show("安装完成。请先保存 ChatGPT 中未保存的工作，再双击桌面的 Axolotl Skin。若客户端已打开但未启用调试端口，启动器会自动重启它。\n\n启动时会开启本机调试端口 9222，供主题连接。再次运行安装包可更新或卸载。", Name);
     }
 }
