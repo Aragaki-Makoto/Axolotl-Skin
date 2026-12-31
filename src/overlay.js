@@ -12,7 +12,7 @@ const canvas=document.createElement('canvas');
 const originalPosition=surface.style.position, originalIsolation=surface.style.isolation;
 if(getComputedStyle(surface).position==='static')surface.style.position='relative';
 surface.style.isolation='isolate';
-Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'-1',pointerEvents:'none'});
+Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'-1',pointerEvents:'none',opacity:'0.7'});
 canvas.setAttribute('aria-hidden','true');
 canvas.dataset.codexNeuralBackground = '';
 surface.prepend(canvas);
@@ -23,18 +23,24 @@ const ctx = canvas.getContext('2d');
 const staticLayer = document.createElement('canvas');
 const ink = staticLayer.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let width, height, nodes, edges, waves = [], nextIdle = 0;
+let width, height, nodes, edges, waves = [], nextIdle = 0, lastScale, lastLight;
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-function resize() {
-  width = Math.max(1,surface.clientWidth);
-  height = Math.max(1,surface.clientHeight);
+function resize(force=false) {
+  const w=surface.clientWidth,h=surface.clientHeight;
+  if(!w || !h) return;
   const scale = Math.min(devicePixelRatio || 1, 2);
+  const light=lightTheme(surface);
+  if(force!==true && width===w && height===h && scale===lastScale && light===lastLight) return;
+  width=w; height=h; lastScale=scale; lastLight=light;
   canvas.width = staticLayer.width = Math.round(width * scale);
   canvas.height = staticLayer.height = Math.round(height * scale);
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ink.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.setTransform(canvas.width/width, 0, 0, canvas.height/height, 0, 0);
+  ink.setTransform(canvas.width/width, 0, 0, canvas.height/height, 0, 0);
+  // The cache only draws vectors. A 2D reset restores smoothing to true,
+  // so this also detects a discarded backing store at 1x without readback.
+  ink.imageSmoothingEnabled=false;
   let seed = layoutSeed;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const columns=clamp(Math.round(width/64),6,25);
@@ -77,7 +83,7 @@ function resize() {
     nearby.slice(0,2+Math.floor(random()*3)).forEach(([j])=>connect(i,j));
     if (i%8===0) connect(i,nearby[Math.min(nearby.length-1,7+Math.floor(random()*5))][0]);
   });
-  ink.fillStyle=lightTheme(surface)?'#f7f9fb':'#090f17';
+  ink.fillStyle=light?'#f7f9fb':'#090f17';
   ink.fillRect(0,0,width,height);
   for (let i=0;i<900;i++) {
     const x=random()*width, y=random()*height;
@@ -98,6 +104,16 @@ function resize() {
     dot(ink,n.x,n.y,.55+n.z);
   });
   waves=[];
+  paintBase();
+}
+function paintBase(){
+  // Replace the entire physical bitmap, including transparent pixels. Restore
+  // the CSS-to-device transform on every frame before drawing the pulses.
+  ctx.resetTransform();
+  ctx.globalCompositeOperation='copy';
+  ctx.drawImage(staticLayer,0,0);
+  ctx.globalCompositeOperation='source-over';
+  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
 }
 function position(edge,t) {
   const {a,dx,dy,bend}=edge;
@@ -127,13 +143,20 @@ function excite(x,y,interactive) {
   if(waves.length>7) waves.shift();
 }
 function render(ms) {
+  animation=requestAnimationFrame(render);
+  if(!nodes || ctx.isContextLost?.() || ink.isContextLost?.()) return;
+  if(ink.imageSmoothingEnabled || lastScale!==Math.min(devicePixelRatio||1,2) ||
+     staticLayer.width!==canvas.width || staticLayer.height!==canvas.height){
+    resize(true);
+    return;
+  }
   const now=ms/1000;
   if (!reducedMotion.matches && now>=nextIdle) {
     const point=nodes[Math.floor(Math.random()*count)];
     excite(point.x,point.y,false);
     nextIdle=now+1.35+Math.random()*1.65;
   }
-  ctx.drawImage(staticLayer,0,0,width,height);
+  paintBase();
   waves=waves.filter(w=>now-w.start<(w.interactive?5:2.8));
   for (const w of waves) {
     const age=Math.max(0,now-w.start);
@@ -175,7 +198,6 @@ function render(ms) {
       ctx.fillStyle='rgba(187,240,230,'+a*.86+')';dot(ctx,n.x,n.y,1+n.z);
     });
   }
-  animation=requestAnimationFrame(render);
 }
 
 function onPointer(event) {
@@ -186,7 +208,8 @@ function pulseAt(clientX, clientY) {
   const rect = surface.getBoundingClientRect();
   const x = clientX - rect.left;
   const y = clientY - rect.top;
-  if (x >= 0 && x <= width && y >= 0 && y <= height) excite(x, y, true);
+  if (rect.width && rect.height && x >= 0 && x <= rect.width && y >= 0 && y <= rect.height)
+    excite(x*width/rect.width,y*height/rect.height,true);
 }
 surface.addEventListener('pointerdown', onPointer, {capture: true, passive: true});
 const themeObserver = new MutationObserver(resize);
@@ -194,12 +217,20 @@ for(const node of [document.documentElement, document.body,surface])
   themeObserver.observe(node,{attributes:true,attributeFilter:['class','style','data-theme']});
 const observer = new ResizeObserver(resize);
 observer.observe(surface);
+const restoreLayer=()=>resize(true);
+canvas.addEventListener('contextrestored',restoreLayer);
+staticLayer.addEventListener('contextrestored',restoreLayer);
+window.addEventListener('resize',resize);
 resize();
 animation = requestAnimationFrame(render);
 return {
+  canvas,resize,
   pulseAt,
   status: () => ({ seed: layoutSeed, nodes: count, edges: edges.length, interactions, width, height }),
   dispose() {
+    window.removeEventListener('resize',resize);
+    canvas.removeEventListener('contextrestored',restoreLayer);
+    staticLayer.removeEventListener('contextrestored',restoreLayer);
     observer.disconnect();
     themeObserver.disconnect();
     cancelAnimationFrame(animation);
@@ -448,13 +479,24 @@ function inspect() {
   };
 }
 
+// The home scroller reserves gutters on both sides. Paint on the matching
+// non-scrolling panel only when it covers precisely the same chat region.
+function backdrop(surface,mode){
+  if(!surface || !mode.endsWith('-home')) return surface;
+  const parent=surface.parentElement;
+  if(!parent || parent===document.body || !/auto|scroll/.test(getComputedStyle(surface).overflowY)) return surface;
+  const a=surface.getBoundingClientRect(), b=parent.getBoundingClientRect();
+  return ['left','right','top','bottom'].every(k=>Math.abs(a[k]-b[k])<1) ? parent : surface;
+}
+
 function attach() {
   pendingFrame = undefined;
 
   const { surface, composer, anchor, conversationId, mode } = findAnchors();
-  const backgroundCanvas = surface?.querySelector(':scope > [data-codex-neural-background]');
+  const panel=backdrop(surface,mode);
   if (current && current.surface === surface && current.composer === composer &&
-      current.conversationId === conversationId && current.petHost.parentElement === anchor && backgroundCanvas) return;
+      current.conversationId === conversationId && current.petHost.parentElement === anchor &&
+      current.background.canvas.parentElement===panel) return;
 
   current?.dispose();
   current = undefined;
@@ -473,8 +515,7 @@ function attach() {
       <canvas class="pet-pixels" width="19" height="12" aria-hidden="true"></canvas>
     </button>`;
   const pet = shadow.querySelector('.perch');
-  const background = mountNeuralBackground(surface);
-  if (mode.endsWith('-home')) surface.querySelector(':scope > [data-codex-neural-background]').style.opacity = '0.46';
+  const background = mountNeuralBackground(panel);
   anchor.append(petHost);
   let disposePet = mountPet(pet, composer, background.pulseAt);
   let removeCalendar;
@@ -508,6 +549,13 @@ observer.observe(document.body, {
   attributeFilter: ['data-above-composer-conversation-id', 'data-composer-placement'],
 });
 window.addEventListener('resize', scheduleAttach);
+function resume(){
+  if(document.hidden || disposed) return;
+  cancelAnimationFrame(pendingFrame);
+  attach();
+  current?.background.resize();
+}
+document.addEventListener('visibilitychange',resume);
 window[key] = { inspect,
   setPet(files){petFiles=files;current?.changePet()},
   get homeEntry(){ return current?.mode.endsWith('-home') ? entries : 0; },
@@ -523,6 +571,7 @@ window[key] = { inspect,
   observer.disconnect();
   cancelAnimationFrame(pendingFrame);
   window.removeEventListener('resize', scheduleAttach);
+  document.removeEventListener('visibilitychange',resume);
 
   current?.dispose();
   delete window[key];

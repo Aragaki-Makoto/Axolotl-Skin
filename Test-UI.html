@@ -49,6 +49,43 @@ async function load(){
   }
   window[key].dispose();
   check(!main.querySelector('canvas,[data-codex-neural-pet],[data-axolotl-usage]')&&!welcome.style.visibility,'restore');
+  // Home uses a scrolling panel with stable gutters inside a full-width shell.
+  const shell=document.createElement('div');
+  shell.style.cssText='position:relative;width:740px;height:720px';
+  main.before(shell);shell.append(main);
+  main.style.cssText='position:relative;width:100%;height:100%;overflow:auto;scrollbar-gutter:stable both-edges;color-scheme:dark';
+  const raf=window.requestAnimationFrame, draw=CanvasRenderingContext2D.prototype.drawImage;
+  let paint, cache;
+  window.requestAnimationFrame=fn=>{
+    if(fn.name==='render'){paint=fn;return 0}
+    return raf(fn);
+  };
+  CanvasRenderingContext2D.prototype.drawImage=function(layer,...args){
+    if(this.canvas.hasAttribute('data-codex-neural-background')) cache=layer;
+    return draw.call(this,layer,...args);
+  };
+  await load();
+  const bg=shell.querySelector('[data-codex-neural-background]');
+  check(bg.parentNode===shell && bg.getBoundingClientRect().width===740,'home gutters');
+  check(bg.style.opacity==='0.7','home opacity');
+  shell.style.width='428px';
+  window.dispatchEvent(new Event('resize'));
+  check(window[key].inspect().width===428 && bg.width===Math.round(428*Math.min(devicePixelRatio,2)),'split resize');
+  check(bg.getContext('2d').getImageData(2,2,1,1).data[3]===255,'resize painted');
+  const ctx=bg.getContext('2d');
+  paint(performance.now());
+  const far=()=>ctx.getImageData(bg.width-3,bg.height-3,1,1).data;
+  ctx.reset();
+  paint(performance.now());
+  check(far()[3]===255 && Math.abs(ctx.getTransform().a-bg.width/428)<.0001,'full size after reset');
+  cache.getContext('2d').reset();
+  ctx.fillStyle='cyan';ctx.fillRect(0,0,428,720);
+  paint(performance.now());
+  check(far()[3]===255 && far()[1]<100,'lost cache must not accumulate light');
+  window.requestAnimationFrame=raf;
+  CanvasRenderingContext2D.prototype.drawImage=draw;
+  window[key].dispose();
+  check(!shell.querySelector('canvas,[data-codex-neural-pet]'),'panel cleanup');
   result.textContent='PASS '+count;
 })().catch(err=>result.textContent='FAIL '+err.message+' '+err.stack);
 </script>
